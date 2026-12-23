@@ -86,6 +86,13 @@
   #scrollBtns button{width:46px;height:46px;border-radius:12px;font-size:18px;color:var(--ink);
     background:rgba(27,48,73,.85);border:1px solid var(--edge);cursor:pointer;}
   #scrollBtns button:active{transform:translateY(1px);}
+  /* 中身のある保存枠の「上書きしますか」(2回押し)。長い言語は折り返す */
+  .chip.ask{white-space:normal;word-break:keep-all;overflow-wrap:anywhere;line-height:1.35;border-color:#ffd98a;background:var(--btnact);color:#fff;font-size:11.5px;padding-left:1px;padding-right:1px;}
+  /* 「よびだす」・部品を消す・全部消すの直後に数秒だけ出す「元に戻す」(音の箱庭と同じ形・盤面の下) */
+  #undoBar{position:absolute;left:0;right:0;bottom:10px;z-index:6;display:flex;justify-content:center;pointer-events:none;}
+  #undoBar button{pointer-events:auto;min-height:44px;padding:0 22px;border-radius:22px;background:var(--midori);color:#04140a;
+    border:0;font-size:14px;font-weight:800;box-shadow:0 2px 10px rgba(0,0,0,.45);cursor:pointer;}
+  #dupBtn{width:100%;min-height:44px;margin:4px 0 6px;}
   /* 確かめの窓(Play版だけ・Android の戻るボタン・askBox・2026-09-30)。タイトルやパネルより上 */
   .ask-ov{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;
     padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));background:rgba(4,10,18,.62);}
@@ -137,6 +144,7 @@
         <button id="scrUp">▲</button>
         <button id="scrDown">▼</button>
       </div>
+      <div id="undoBar" style="display:none" role="status" aria-live="polite"><button type="button" id="undoBtn" data-i18n="undo">元に戻す</button></div>
       <div id="start">
         <div id="title">仕組みの箱庭</div>
         <div id="subtitle" data-i18n="subtitle">仕掛けを組んで、玉をゴールへ。<br>坂・ドミノ・シーソー・扇風機を置いて、次々に動くしくみを作ろう。</div>
@@ -252,15 +260,16 @@ var I18N = { ja:{
   saved_to:'に保存しました', slot_empty:'空', code_copied:'コピーしました', copy_fail:"コピーできませんでした。コードを選んで、手でコピーしてください", save_fail:"保存できませんでした(端末の空き容量をご確認ください)", code_bad:'コードが読めません', paste_prompt:'コードをはりつけてください', loaded:'よみこみました', bgm:'BGM', to_title:'タイトルにもどる', world_h:'たかさ(画面のかず)', s_thick:'あつみ',
   ask_title:'タイトルにもどりますか？ 玉は消えます。しくみはそのまま残ります。', yes:'はい', no:'いいえ', ask_clear:'作ったしくみを全部消しますか？', save_none:'しくみが ないので ほぞん できません',
   sample:"おためし", sm_1:"坂だけ", sm_2:"ドミノ", sm_3:"扇風機", ask_sample:"おためしを よみこみますか？ いまのしくみは きえます。", hint_stuck:"ゴールに とどかず、玉が とまりました。「{reset}」で もどして、もういちど「{drop}」を。「{m_build}」で 坂の「{s_ang}」を かえてみるのも いいですね。", g_sister_lead:"しずかに あそべる 姉妹作です。", g_sister:"音の箱庭(Google Play)",
+  undo:'元に戻す', ow_ask:'上書きしますか？', ow_hint:'もう一度押すと上書きします', dup:'もう一つ 同じ物', dup_full:'これ以上は置けません',
   /* はじめての あそびかた(2026-09-30・下の openGuide)。g_heads / g_bodies の {キー} は、同じ言語のこの表の文字に置きかわる */
   g_title:'あそびかた', g_prev:'まえ', g_next:'つぎ',
   g_heads:['仕組みの箱庭へ ようこそ', '{m_build}: 仕掛けを置く', '{m_play}: 玉をおとす', '高いしくみを作る', '保存と共有コード', '音と、この端末の中だけ', 'タイトルと この あそびかた'],
   g_bodies:[
     '坂・ドミノ・シーソー・扇風機を置いて、玉をゴールへ届けるしくみを作るあそびです。\n玉もドミノも、本物の物理で転がり、倒れます。時間制限や失敗はありません。',
-    '「{m_build}」で「{t_ramp}」「{t_domino}」「{t_seesaw}」「{t_fan}」「{t_goal}」などを選び、画面をタップすると置けます。「{t_spawn}」は、玉が落ちてくる場所です。\n置いた仕掛けは、指で押さえたまま動かせます。選んだ仕掛けは、下のつまみで長さや かたむきなどを変えられます。\nまちがえたら「{t_erase}」を選んでタップします。「{clear_all}」で すべて消せます。',
+    '「{m_build}」で「{t_ramp}」「{t_domino}」「{t_seesaw}」「{t_fan}」「{t_goal}」などを選び、画面をタップすると置けます。「{t_spawn}」は、玉が落ちてくる場所です。\n置いた仕掛けは、指で押さえたまま動かせます。選んだ仕掛けは、下のつまみで長さや かたむきなどを変えられます。\nまちがえたら「{t_erase}」を選んでタップします。「{clear_all}」で すべて消せます。\n選んだ仕掛けは「{dup}」で増やせます。部品を消した直後や、よびだした直後は、盤面の下の「{undo}」で戻せます。',
     '「{m_play}」にして「{drop}」を押すと、「{t_spawn}」から玉が落ちます。仕掛けに当たると次々に動き、ゴールに入ると光と音で知らせます。\n「{reset}」で玉を消して、最初の形にもどします。「{speed}」のつまみで、動きをゆっくりにも速くにもできます。',
     '「{world_h}」のつまみで、しくみを縦に最大10画面分まで長くできます。「{m_build}」のときは、右下の ▲ ▼ で上下に動かせます。\n「{m_play}」では、画面が玉を追って動きます。',
-    '「{save_mode}」を押してから 1〜6 の番号を押すと、そこに保存されます。よびだすときは、もう一度「{save_mode}」を押して保存をやめてから、● の番号を押します。保存していないしくみは、アプリを閉じると消えます。\n「{code_share}」を開くと、しくみが文字のコードになります。「{copy}」したコードを送れば、ほかの人も同じしくみを作れます。読むときは、「{code_share}」の欄の文字を消してコードをはりつけ、「{paste_load}」を押します。',
+    '「{save_mode}」を押してから 1〜6 の番号を押すと、そこに保存されます。よびだすときは、もう一度「{save_mode}」を押して保存をやめてから、● の番号を押します。保存していないしくみは、アプリを閉じると消えます。\n「{code_share}」を開くと、しくみが文字のコードになります。「{copy}」したコードを送れば、ほかの人も同じしくみを作れます。読むときは、「{code_share}」の欄の文字を消してコードをはりつけ、「{paste_load}」を押します。\n中身のある番号に保存するときは、2回押すと上書きします。',
     '「{m_play}」の「{volume}」と「{bgm}」のつまみで、音の大きさを変えられます。\n保存したしくみは この端末の中だけに残り、どこにも送られません。登録もいりません。\nスマホを変えるときは、「{copy}」したコードを新しいスマホに送り、同じように「{paste_load}」で読むと、同じしくみを使えます。',
     '「{to_title}」で、いつでもタイトルにもどれます。しくみは そのまま残ります。\nこの あそびかたは、タイトルの ことば の となりの「{g_title}」で いつでも見られます。'
   ] },
@@ -285,14 +294,15 @@ en:{
   saved_to:' saved', slot_empty:'Empty', code_copied:'Copied', copy_fail:"Couldn't copy. Select the code and copy it by hand", save_fail:"Couldn't save (please check your device storage)", code_bad:"Can't read the code", paste_prompt:'Please paste a code', loaded:'Loaded', bgm:'Music', to_title:'Back to title', world_h:'Height (screens)', s_thick:'Thickness',
   ask_title:'Go back to the title? The balls will disappear. Your build stays as it is.', yes:'Yes', no:'No', ask_clear:'Delete everything you built?', save_none:'Nothing built yet, so nothing to save',
   sample:"Samples", sm_1:"Ramps only", sm_2:"Dominoes", sm_3:"Fan", ask_sample:"Load this sample? What you built now will disappear.", hint_stuck:"The ball stopped before the goal. Tap \"{reset}\" and then \"{drop}\" again, or go to \"{m_build}\" and change the \"{s_ang}\" of a ramp.", g_sister_lead:"A sister app that is just as quiet to play.", g_sister:"Oto no Hakoniwa (Google Play)",
+  undo:'Undo', ow_ask:'Overwrite?', ow_hint:'Tap again to overwrite', dup:'Add another like this', dup_full:'No more parts can be placed',
   g_title:'How to play', g_prev:'Previous', g_next:'Next',
   g_heads:['Welcome to Shikumi no Hakoniwa', '{m_build}: place the parts', '{m_play}: drop the ball', 'Build a tall contraption', 'Saving and share codes', 'Sound, and it stays on this device', 'The title screen and this guide'],
   g_bodies:[
     'Place ramps, dominoes, seesaws and fans to build a contraption that sends the ball to the goal.\nThe ball and the dominoes roll and topple with real physics. There is no time limit and no way to fail.',
-    'In "{m_build}", choose "{t_ramp}", "{t_domino}", "{t_seesaw}", "{t_fan}", "{t_goal}" and so on, then tap the screen to place it. "{t_spawn}" is where the ball comes out.\nHold a placed part with your finger to move it. For the selected part, the sliders below change its length, tilt and more.\nIf you make a mistake, choose "{t_erase}" and tap the part. "{clear_all}" removes everything.',
+    'In "{m_build}", choose "{t_ramp}", "{t_domino}", "{t_seesaw}", "{t_fan}", "{t_goal}" and so on, then tap the screen to place it. "{t_spawn}" is where the ball comes out.\nHold a placed part with your finger to move it. For the selected part, the sliders below change its length, tilt and more.\nIf you make a mistake, choose "{t_erase}" and tap the part. "{clear_all}" removes everything.\nFor the selected part, "{dup}" adds one more. Right after erasing a part or loading, "{undo}" at the bottom of the board brings it back.',
     'Switch to "{m_play}" and tap "{drop}": the ball comes out of "{t_spawn}". When it hits a part, one thing sets off the next, and a light and a sound tell you when it reaches the goal.\n"{reset}" removes the balls and puts everything back as it was. The "{speed}" slider makes the movement slower or faster.',
     'The "{world_h}" slider makes the contraption up to 10 screens tall. In "{m_build}", the ▲ ▼ buttons at the bottom right move the view up and down.\nIn "{m_play}", the view follows the ball.',
-    'Tap "{save_mode}", then a number from 1 to 6 to save there. To load, tap "{save_mode}" again to stop saving, then tap a number marked ●. A contraption that is not saved disappears when the app is closed.\n"{code_share}" turns the contraption into a text code. Tap "{copy}" and send the code, and someone else can build the same thing. To load a code, clear the "{code_share}" box, paste the code and tap "{paste_load}".',
+    'Tap "{save_mode}", then a number from 1 to 6 to save there. To load, tap "{save_mode}" again to stop saving, then tap a number marked ●. A contraption that is not saved disappears when the app is closed.\n"{code_share}" turns the contraption into a text code. Tap "{copy}" and send the code, and someone else can build the same thing. To load a code, clear the "{code_share}" box, paste the code and tap "{paste_load}".\nTo save over a number that already has a contraption, tap it twice.',
     'The "{volume}" and "{bgm}" sliders in "{m_play}" change how loud the sound is.\nSaved contraptions stay only on this device and are not sent anywhere. No sign-up is needed.\nWhen you change phones, send the code copied with "{copy}" to the new phone and load it the same way with "{paste_load}" to keep the same contraption.',
     'Tap "{to_title}" to go back to the title at any time. Your build stays as it is.\nThis guide can be seen again at any time with "{g_title}" next to the language on the title screen.'
   ] },
@@ -317,14 +327,15 @@ de:{
   saved_to:' gespeichert', slot_empty:'Leer', code_copied:'Kopiert', copy_fail:"Kopieren ging nicht. Bitte den Code markieren und selbst kopieren", save_fail:"Speichern ging nicht (bitte freien Speicher prüfen)", code_bad:'Code nicht lesbar', paste_prompt:'Bitte einen Code einfügen', loaded:'Geladen', bgm:'Musik', to_title:'Zum Titel', world_h:'Höhe (Bildschirme)', s_thick:'Dicke',
   ask_title:'Zurück zum Titel? Die Kugeln verschwinden. Dein Aufbau bleibt erhalten.', yes:'Ja', no:'Nein', ask_clear:'Deinen ganzen Aufbau löschen?', save_none:'Noch nichts gebaut, also nichts zu speichern',
   sample:"Beispiele", sm_1:"Nur Rampen", sm_2:"Dominos", sm_3:"Ventilator", ask_sample:"Dieses Beispiel laden? Dein jetziger Aufbau verschwindet.", hint_stuck:"Die Kugel ist vor dem Ziel stehen geblieben. Tippe auf „{reset}“ und dann wieder auf „{drop}“, oder ändere unter „{m_build}“ die „{s_ang}“ einer Rampe.", g_sister_lead:"Eine Schwester-App, die genauso ruhig zu spielen ist.", g_sister:"Oto no Hakoniwa (Google Play)",
+  undo:'Rückgängig', ow_ask:'Überschreiben?', ow_hint:'Zum Überschreiben noch einmal tippen', dup:'Noch eins davon', dup_full:'Mehr Teile passen nicht',
   g_title:'Spielanleitung', g_prev:'Zurück', g_next:'Weiter',
   g_heads:['Willkommen bei Shikumi no Hakoniwa', '{m_build}: Teile aufstellen', '{m_play}: die Kugel fallen lassen', 'Hohe Maschinen bauen', 'Speichern und Teilen-Code', 'Ton, und alles bleibt auf diesem Gerät', 'Titel und diese Anleitung'],
   g_bodies:[
     'Stelle Rampen, Dominos, Wippen und Ventilatoren auf und baue eine Maschine, die die Kugel ins Ziel bringt.\nKugel und Dominos rollen und kippen mit echter Physik. Es gibt kein Zeitlimit und kein Verlieren.',
-    'Wähle unter „{m_build}“ zum Beispiel „{t_ramp}“, „{t_domino}“, „{t_seesaw}“, „{t_fan}“ oder „{t_goal}“ und tippe auf den Bildschirm, um das Teil aufzustellen. „{t_spawn}“ ist die Stelle, an der die Kugel herauskommt.\nEin aufgestelltes Teil kannst du mit dem Finger festhalten und verschieben. Beim gewählten Teil ändern die Regler darunter Länge, Neigung und mehr.\nBei einem Fehler wähle „{t_erase}“ und tippe auf das Teil. „{clear_all}“ entfernt alles.',
+    'Wähle unter „{m_build}“ zum Beispiel „{t_ramp}“, „{t_domino}“, „{t_seesaw}“, „{t_fan}“ oder „{t_goal}“ und tippe auf den Bildschirm, um das Teil aufzustellen. „{t_spawn}“ ist die Stelle, an der die Kugel herauskommt.\nEin aufgestelltes Teil kannst du mit dem Finger festhalten und verschieben. Beim gewählten Teil ändern die Regler darunter Länge, Neigung und mehr.\nBei einem Fehler wähle „{t_erase}“ und tippe auf das Teil. „{clear_all}“ entfernt alles.\nMit „{dup}“ stellst du vom gewählten Teil noch eins auf. Gleich nach dem Löschen oder Laden holt „{undo}“ unten auf dem Spielfeld alles zurück.',
     'Wechsle zu „{m_play}“ und tippe auf „{drop}“: Die Kugel kommt aus „{t_spawn}“. Trifft sie ein Teil, setzt eines das nächste in Gang, und im Ziel melden sich Licht und Ton.\n„{reset}“ entfernt die Kugeln und stellt alles wie am Anfang auf. Mit dem Regler „{speed}“ läuft alles langsamer oder schneller.',
     'Mit dem Regler „{world_h}“ wird die Maschine bis zu 10 Bildschirme hoch. Unter „{m_build}“ verschieben die Tasten ▲ ▼ unten rechts die Ansicht nach oben und unten.\nUnter „{m_play}“ folgt die Ansicht der Kugel.',
-    'Tippe auf „{save_mode}“ und dann auf eine Nummer von 1 bis 6, um dort zu speichern. Zum Laden tippe noch einmal auf „{save_mode}“, damit das Speichern aufhört, und dann auf eine Nummer mit ●. Eine nicht gespeicherte Maschine verschwindet, wenn die App geschlossen wird.\n„{code_share}“ macht aus der Maschine einen Text-Code. Tippe auf „{copy}“ und schicke den Code, dann kann jemand anderes das Gleiche bauen. Zum Einlesen leere das Feld unter „{code_share}“, füge den Code ein und tippe auf „{paste_load}“.',
+    'Tippe auf „{save_mode}“ und dann auf eine Nummer von 1 bis 6, um dort zu speichern. Zum Laden tippe noch einmal auf „{save_mode}“, damit das Speichern aufhört, und dann auf eine Nummer mit ●. Eine nicht gespeicherte Maschine verschwindet, wenn die App geschlossen wird.\n„{code_share}“ macht aus der Maschine einen Text-Code. Tippe auf „{copy}“ und schicke den Code, dann kann jemand anderes das Gleiche bauen. Zum Einlesen leere das Feld unter „{code_share}“, füge den Code ein und tippe auf „{paste_load}“.\nUm eine belegte Nummer zu überschreiben, tippe sie zweimal an.',
     'Die Regler „{volume}“ und „{bgm}“ unter „{m_play}“ ändern die Lautstärke.\nGespeicherte Maschinen bleiben nur auf diesem Gerät und werden nirgendwohin gesendet. Eine Anmeldung ist nicht nötig.\nBeim Wechsel des Handys schicke den mit „{copy}“ kopierten Code auf das neue Handy und lies ihn dort genauso mit „{paste_load}“ ein, dann hast du dieselbe Maschine.',
     'Mit „{to_title}“ kommst du jederzeit zum Titel zurück. Dein Aufbau bleibt erhalten.\nDiese Anleitung kannst du jederzeit mit „{g_title}“ neben der Sprache auf dem Titel wieder ansehen.'
   ] },
@@ -349,14 +360,15 @@ fr:{
   saved_to:' enregistré', slot_empty:'Vide', code_copied:'Copié', copy_fail:"Copie impossible. Sélectionne le code et copie-le toi-même", save_fail:"Impossible d'enregistrer (vérifie l'espace disponible)", code_bad:'Code illisible', paste_prompt:'Colle un code', loaded:'Chargé', bgm:'Musique', to_title:'Retour au titre', world_h:'Hauteur (écrans)', s_thick:'Épaisseur',
   ask_title:'Revenir au titre ? Les billes disparaissent. Ton montage reste tel quel.', yes:'Oui', no:'Non', ask_clear:'Effacer tout ton montage ?', save_none:"Rien n'est construit, rien à enregistrer",
   sample:"Exemples", sm_1:"Rampes seules", sm_2:"Dominos", sm_3:"Ventilateur", ask_sample:"Charger cet exemple ? Ton montage actuel disparaîtra.", hint_stuck:"La bille s’est arrêtée avant le but. Touche « {reset} », puis « {drop} » de nouveau, ou change l’« {s_ang} » d’une rampe dans « {m_build} ».", g_sister_lead:"Une appli sœur tout aussi calme à jouer.", g_sister:"Oto no Hakoniwa (Google Play)",
+  undo:'Annuler', ow_ask:'Écraser ?', ow_hint:'Touche encore pour écraser', dup:'Encore un pareil', dup_full:'Impossible d’en placer davantage',
   g_title:'Comment jouer', g_prev:'Précédent', g_next:'Suivant',
   g_heads:['Bienvenue dans Shikumi no Hakoniwa', '{m_build} : placer les éléments', '{m_play} : lâcher la bille', 'Construire un mécanisme haut', 'Enregistrer et code à partager', 'Le son, et tout reste sur cet appareil', 'Le titre et cette aide'],
   g_bodies:[
     'Place des rampes, des dominos, des bascules et des ventilateurs pour construire un mécanisme qui amène la bille jusqu’au but.\nLa bille et les dominos roulent et tombent avec une vraie physique. Il n’y a ni limite de temps ni échec.',
-    'Dans « {m_build} », choisis par exemple « {t_ramp} », « {t_domino} », « {t_seesaw} », « {t_fan} » ou « {t_goal} », puis touche l’écran pour le placer. « {t_spawn} » est l’endroit d’où sort la bille.\nGarde le doigt sur un élément placé pour le déplacer. Pour l’élément choisi, les curseurs en dessous changent la longueur, l’inclinaison, etc.\nEn cas d’erreur, choisis « {t_erase} » et touche l’élément. « {clear_all} » enlève tout.',
+    'Dans « {m_build} », choisis par exemple « {t_ramp} », « {t_domino} », « {t_seesaw} », « {t_fan} » ou « {t_goal} », puis touche l’écran pour le placer. « {t_spawn} » est l’endroit d’où sort la bille.\nGarde le doigt sur un élément placé pour le déplacer. Pour l’élément choisi, les curseurs en dessous changent la longueur, l’inclinaison, etc.\nEn cas d’erreur, choisis « {t_erase} » et touche l’élément. « {clear_all} » enlève tout.\nPour l’élément choisi, « {dup} » en ajoute un autre. Juste après avoir effacé ou chargé, « {undo} » en bas du plateau permet de revenir en arrière.',
     'Passe à « {m_play} » et touche « {drop} » : la bille sort de « {t_spawn} ». Quand elle touche un élément, tout s’enchaîne, et une lumière et un son t’avertissent quand elle arrive au but.\n« {reset} » enlève les billes et remet tout comme au début. Le curseur « {speed} » rend le mouvement plus lent ou plus rapide.',
     'Le curseur « {world_h} » rend le mécanisme haut de 10 écrans au maximum. Dans « {m_build} », les boutons ▲ ▼ en bas à droite déplacent la vue vers le haut et vers le bas.\nDans « {m_play} », la vue suit la bille.',
-    'Touche « {save_mode} », puis un numéro de 1 à 6 pour enregistrer à cet endroit. Pour charger, touche encore « {save_mode} » pour arrêter l’enregistrement, puis un numéro marqué ●. Un mécanisme non enregistré disparaît quand l’application est fermée.\n« {code_share} » transforme le mécanisme en code texte. Touche « {copy} » et envoie le code : une autre personne pourra construire le même. Pour lire un code, vide la zone de « {code_share} », colle le code, puis touche « {paste_load} ».',
+    'Touche « {save_mode} », puis un numéro de 1 à 6 pour enregistrer à cet endroit. Pour charger, touche encore « {save_mode} » pour arrêter l’enregistrement, puis un numéro marqué ●. Un mécanisme non enregistré disparaît quand l’application est fermée.\n« {code_share} » transforme le mécanisme en code texte. Touche « {copy} » et envoie le code : une autre personne pourra construire le même. Pour lire un code, vide la zone de « {code_share} », colle le code, puis touche « {paste_load} ».\nPour écraser un numéro déjà rempli, touche-le deux fois.',
     'Les curseurs « {volume} » et « {bgm} » dans « {m_play} » règlent le volume du son.\nLes montages enregistrés restent seulement sur cet appareil et ne sont envoyés nulle part. Aucune inscription n’est nécessaire.\nSi tu changes de téléphone, envoie le code copié avec « {copy} » sur le nouveau téléphone et lis-le de la même façon avec « {paste_load} » pour garder le même montage.',
     'Avec « {to_title} », tu reviens au titre à tout moment. Ton montage reste tel quel.\nCette aide peut être revue à tout moment avec « {g_title} », à côté de la langue sur l’écran titre.'
   ] },
@@ -381,14 +393,15 @@ es:{
   saved_to:' guardado', slot_empty:'Vacío', code_copied:'Copiado', copy_fail:"No se pudo copiar. Selecciona el código y cópialo a mano", save_fail:"No se pudo guardar (comprueba el espacio libre)", code_bad:'No se puede leer el código', paste_prompt:'Pega un código', loaded:'Cargado', bgm:'Música', to_title:'Volver al inicio', world_h:'Altura (pantallas)', s_thick:'Grosor',
   ask_title:'¿Volver al inicio? Las bolas desaparecen. Tu montaje se queda como está.', yes:'Sí', no:'No', ask_clear:'¿Borrar todo tu montaje?', save_none:'No hay nada construido, no se puede guardar',
   sample:"Ejemplos", sm_1:"Solo rampas", sm_2:"Dominós", sm_3:"Ventilador", ask_sample:"¿Cargar este ejemplo? Tu montaje actual desaparecerá.", hint_stuck:"La bola se detuvo antes de la meta. Toca «{reset}» y luego «{drop}» otra vez, o cambia la «{s_ang}» de una rampa en «{m_build}».", g_sister_lead:"Una app hermana igual de tranquila para jugar.", g_sister:"Oto no Hakoniwa (Google Play)",
+  undo:'Deshacer', ow_ask:'¿Sobrescribir?', ow_hint:'Toca otra vez para sobrescribir', dup:'Otra igual', dup_full:'No se pueden colocar más piezas',
   g_title:'Cómo jugar', g_prev:'Anterior', g_next:'Siguiente',
   g_heads:['Te damos la bienvenida a Shikumi no Hakoniwa', '{m_build}: colocar piezas', '{m_play}: soltar la bola', 'Construir un mecanismo alto', 'Guardar y código para compartir', 'El sonido, y todo se queda en este dispositivo', 'El inicio y esta guía'],
   g_bodies:[
     'Coloca rampas, fichas de dominó, balancines y ventiladores para construir un mecanismo que lleve la bola a la meta.\nLa bola y las fichas ruedan y caen con física de verdad. No hay límite de tiempo ni forma de perder.',
-    'En «{m_build}», elige por ejemplo «{t_ramp}», «{t_domino}», «{t_seesaw}», «{t_fan}» o «{t_goal}» y toca la pantalla para colocarlo. «{t_spawn}» es el lugar por donde sale la bola.\nMantén el dedo sobre una pieza colocada para moverla. Para la pieza elegida, los controles de abajo cambian el largo, la inclinación y más.\nSi te equivocas, elige «{t_erase}» y toca la pieza. «{clear_all}» lo quita todo.',
+    'En «{m_build}», elige por ejemplo «{t_ramp}», «{t_domino}», «{t_seesaw}», «{t_fan}» o «{t_goal}» y toca la pantalla para colocarlo. «{t_spawn}» es el lugar por donde sale la bola.\nMantén el dedo sobre una pieza colocada para moverla. Para la pieza elegida, los controles de abajo cambian el largo, la inclinación y más.\nSi te equivocas, elige «{t_erase}» y toca la pieza. «{clear_all}» lo quita todo.\nCon la pieza elegida, «{dup}» añade otra. Justo después de borrar o cargar, «{undo}», en la parte baja del tablero, lo recupera.',
     'Cambia a «{m_play}» y toca «{drop}»: la bola sale de «{t_spawn}». Al chocar con una pieza, una cosa activa la siguiente, y una luz y un sonido avisan cuando llega a la meta.\n«{reset}» quita las bolas y deja todo como al principio. El control «{speed}» hace el movimiento más lento o más rápido.',
     'El control «{world_h}» hace el mecanismo de hasta 10 pantallas de alto. En «{m_build}», los botones ▲ ▼ abajo a la derecha mueven la vista arriba y abajo.\nEn «{m_play}», la vista sigue a la bola.',
-    'Toca «{save_mode}» y luego un número del 1 al 6 para guardar ahí. Para cargar, toca otra vez «{save_mode}» para dejar de guardar y luego un número con ●. Un mecanismo sin guardar desaparece al cerrar la app.\n«{code_share}» convierte el mecanismo en un código de texto. Toca «{copy}» y envía el código: otra persona podrá construir lo mismo. Para leer un código, borra el cuadro de «{code_share}», pega el código y toca «{paste_load}».',
+    'Toca «{save_mode}» y luego un número del 1 al 6 para guardar ahí. Para cargar, toca otra vez «{save_mode}» para dejar de guardar y luego un número con ●. Un mecanismo sin guardar desaparece al cerrar la app.\n«{code_share}» convierte el mecanismo en un código de texto. Toca «{copy}» y envía el código: otra persona podrá construir lo mismo. Para leer un código, borra el cuadro de «{code_share}», pega el código y toca «{paste_load}».\nPara sobrescribir un número que ya tiene un montaje, tócalo dos veces.',
     'Los controles «{volume}» y «{bgm}» de «{m_play}» cambian el volumen del sonido.\nLos montajes guardados se quedan solo en este dispositivo y no se envían a ningún sitio. No hace falta registrarse.\nAl cambiar de teléfono, envía al teléfono nuevo el código copiado con «{copy}» y léelo de la misma forma con «{paste_load}» para tener el mismo montaje.',
     'Con «{to_title}» vuelves al inicio cuando quieras. Tu montaje se queda como está.\nEsta guía se puede ver de nuevo en cualquier momento con «{g_title}», junto al idioma en la pantalla de inicio.'
   ] },
@@ -413,14 +426,15 @@ it:{
   saved_to:' salvato', slot_empty:'Vuoto', code_copied:'Copiato', copy_fail:"Copia non riuscita. Seleziona il codice e copialo a mano", save_fail:"Salvataggio non riuscito (controlla lo spazio libero)", code_bad:'Codice non leggibile', paste_prompt:'Incolla un codice', loaded:'Caricato', bgm:'Musica', to_title:'Torna al titolo', world_h:'Altezza (schermi)', s_thick:'Spessore',
   ask_title:"Tornare al titolo? Le palline spariscono. La tua costruzione resta com'è.", yes:'Sì', no:'No', ask_clear:'Cancellare tutta la tua costruzione?', save_none:'Non hai ancora costruito nulla, niente da salvare',
   sample:"Esempi", sm_1:"Solo rampe", sm_2:"Domino", sm_3:"Ventilatore", ask_sample:"Caricare questo esempio? La tua costruzione attuale sparirà.", hint_stuck:"La pallina si è fermata prima del traguardo. Tocca «{reset}» e poi di nuovo «{drop}», oppure cambia l’«{s_ang}» di una rampa in «{m_build}».", g_sister_lead:"Un’app sorella altrettanto tranquilla da giocare.", g_sister:"Oto no Hakoniwa (Google Play)",
+  undo:'Annulla', ow_ask:'Sovrascrivere?', ow_hint:'Tocca di nuovo per sovrascrivere', dup:'Un altro uguale', dup_full:'Non si possono mettere altri pezzi',
   g_title:'Come si gioca', g_prev:'Indietro', g_next:'Avanti',
   g_heads:['Benvenuti in Shikumi no Hakoniwa', '{m_build}: posizionare i pezzi', '{m_play}: lasciar cadere la pallina', 'Costruire un meccanismo alto', 'Salvare e codice da condividere', 'Il suono, e tutto resta su questo dispositivo', 'Il titolo e questa guida'],
   g_bodies:[
     'Metti rampe, domino, altalene e ventilatori per costruire un meccanismo che porti la pallina al traguardo.\nPallina e domino rotolano e cadono con vera fisica. Non ci sono limiti di tempo né modi di perdere.',
-    'In «{m_build}» scegli per esempio «{t_ramp}», «{t_domino}», «{t_seesaw}», «{t_fan}» o «{t_goal}» e tocca lo schermo per posizionarlo. «{t_spawn}» è il punto da cui esce la pallina.\nTieni il dito su un pezzo posizionato per spostarlo. Per il pezzo scelto, i cursori sotto cambiano lunghezza, inclinazione e altro.\nSe sbagli, scegli «{t_erase}» e tocca il pezzo. «{clear_all}» toglie tutto.',
+    'In «{m_build}» scegli per esempio «{t_ramp}», «{t_domino}», «{t_seesaw}», «{t_fan}» o «{t_goal}» e tocca lo schermo per posizionarlo. «{t_spawn}» è il punto da cui esce la pallina.\nTieni il dito su un pezzo posizionato per spostarlo. Per il pezzo scelto, i cursori sotto cambiano lunghezza, inclinazione e altro.\nSe sbagli, scegli «{t_erase}» e tocca il pezzo. «{clear_all}» toglie tutto.\nCon il pezzo scelto, «{dup}» ne aggiunge un altro. Subito dopo aver cancellato o caricato, «{undo}» in basso sul piano riporta tutto com’era.',
     'Passa a «{m_play}» e tocca «{drop}»: la pallina esce da «{t_spawn}». Quando colpisce un pezzo parte la reazione a catena, e una luce e un suono ti avvisano quando arriva al traguardo.\n«{reset}» toglie le palline e rimette tutto com’era all’inizio. Il cursore «{speed}» rende il movimento più lento o più veloce.',
     'Il cursore «{world_h}» rende il meccanismo alto fino a 10 schermi. In «{m_build}», i pulsanti ▲ ▼ in basso a destra spostano la vista in su e in giù.\nIn «{m_play}», la vista segue la pallina.',
-    'Tocca «{save_mode}» e poi un numero da 1 a 6 per salvare lì. Per caricare, tocca di nuovo «{save_mode}» per smettere di salvare e poi un numero con ●. Un meccanismo non salvato sparisce quando chiudi l’app.\n«{code_share}» trasforma il meccanismo in un codice di testo. Tocca «{copy}» e invia il codice: un’altra persona potrà costruire lo stesso. Per leggere un codice, svuota il riquadro di «{code_share}», incolla il codice e tocca «{paste_load}».',
+    'Tocca «{save_mode}» e poi un numero da 1 a 6 per salvare lì. Per caricare, tocca di nuovo «{save_mode}» per smettere di salvare e poi un numero con ●. Un meccanismo non salvato sparisce quando chiudi l’app.\n«{code_share}» trasforma il meccanismo in un codice di testo. Tocca «{copy}» e invia il codice: un’altra persona potrà costruire lo stesso. Per leggere un codice, svuota il riquadro di «{code_share}», incolla il codice e tocca «{paste_load}».\nPer sovrascrivere un numero già occupato, toccalo due volte.',
     'I cursori «{volume}» e «{bgm}» in «{m_play}» cambiano il volume del suono.\nLe costruzioni salvate restano solo su questo dispositivo e non vengono inviate da nessuna parte. Non serve registrarsi.\nQuando cambi telefono, invia al nuovo telefono il codice copiato con «{copy}» e leggilo allo stesso modo con «{paste_load}» per avere la stessa costruzione.',
     'Con «{to_title}» torni al titolo quando vuoi. La tua costruzione resta com’è.\nPuoi rivedere questa guida in qualsiasi momento con «{g_title}», accanto alla lingua nella schermata del titolo.'
   ] },
@@ -445,14 +459,15 @@ pt:{
   saved_to:' salvo', slot_empty:'Vazio', code_copied:'Copiado', copy_fail:"Não foi possível copiar. Selecione o código e copie à mão", save_fail:"Não foi possível salvar (verifique o espaço livre)", code_bad:'Não dá para ler o código', paste_prompt:'Cole um código', loaded:'Carregado', bgm:'Música', to_title:'Voltar ao início', world_h:'Altura (telas)', s_thick:'Espessura',
   ask_title:'Voltar ao início? As bolas somem. Sua montagem continua como está.', yes:'Sim', no:'Não', ask_clear:'Apagar toda a sua montagem?', save_none:'Não há nada montado, então não dá para salvar',
   sample:"Exemplos", sm_1:"Só rampas", sm_2:"Dominós", sm_3:"Ventilador", ask_sample:"Carregar este exemplo? Sua montagem atual vai sumir.", hint_stuck:"A bola parou antes da meta. Toque em «{reset}» e depois em «{drop}» de novo, ou mude a «{s_ang}» de uma rampa em «{m_build}».", g_sister_lead:"Um app irmão, igualmente tranquilo para jogar.", g_sister:"Oto no Hakoniwa (Google Play)",
+  undo:'Desfazer', ow_ask:'Substituir?', ow_hint:'Toque de novo para substituir', dup:'Mais uma igual', dup_full:'Não dá para colocar mais peças',
   g_title:'Como jogar', g_prev:'Anterior', g_next:'Próximo',
   g_heads:['Boas-vindas ao Shikumi no Hakoniwa', '{m_build}: colocar as peças', '{m_play}: soltar a bola', 'Montar um mecanismo alto', 'Salvar e código para compartilhar', 'O som, e tudo fica neste aparelho', 'O início e este guia'],
   g_bodies:[
     'Coloque rampas, dominós, gangorras e ventiladores para montar um mecanismo que leve a bola até a meta.\nA bola e os dominós rolam e tombam com física de verdade. Não há limite de tempo nem jeito de perder.',
-    'Em «{m_build}», escolha por exemplo «{t_ramp}», «{t_domino}», «{t_seesaw}», «{t_fan}» ou «{t_goal}» e toque na tela para colocar. «{t_spawn}» é o lugar de onde sai a bola.\nSegure uma peça colocada com o dedo para movê-la. Para a peça escolhida, os controles abaixo mudam o comprimento, a inclinação e mais.\nSe errar, escolha «{t_erase}» e toque na peça. «{clear_all}» remove tudo.',
+    'Em «{m_build}», escolha por exemplo «{t_ramp}», «{t_domino}», «{t_seesaw}», «{t_fan}» ou «{t_goal}» e toque na tela para colocar. «{t_spawn}» é o lugar de onde sai a bola.\nSegure uma peça colocada com o dedo para movê-la. Para a peça escolhida, os controles abaixo mudam o comprimento, a inclinação e mais.\nSe errar, escolha «{t_erase}» e toque na peça. «{clear_all}» remove tudo.\nCom a peça escolhida, «{dup}» acrescenta mais uma. Logo depois de apagar ou carregar, «{undo}», na parte de baixo do tabuleiro, traz de volta.',
     'Mude para «{m_play}» e toque em «{drop}»: a bola sai de «{t_spawn}». Ao bater numa peça, uma coisa aciona a outra, e uma luz e um som avisam quando ela chega à meta.\n«{reset}» remove as bolas e deixa tudo como no começo. O controle «{speed}» deixa o movimento mais lento ou mais rápido.',
     'O controle «{world_h}» deixa o mecanismo com até 10 telas de altura. Em «{m_build}», os botões ▲ ▼ no canto inferior direito movem a vista para cima e para baixo.\nEm «{m_play}», a vista acompanha a bola.',
-    'Toque em «{save_mode}» e depois num número de 1 a 6 para salvar ali. Para carregar, toque de novo em «{save_mode}» para parar de salvar e depois num número com ●. Um mecanismo não salvo some quando o app é fechado.\n«{code_share}» transforma o mecanismo num código de texto. Toque em «{copy}» e envie o código: outra pessoa poderá montar o mesmo. Para ler um código, apague o quadro de «{code_share}», cole o código e toque em «{paste_load}».',
+    'Toque em «{save_mode}» e depois num número de 1 a 6 para salvar ali. Para carregar, toque de novo em «{save_mode}» para parar de salvar e depois num número com ●. Um mecanismo não salvo some quando o app é fechado.\n«{code_share}» transforma o mecanismo num código de texto. Toque em «{copy}» e envie o código: outra pessoa poderá montar o mesmo. Para ler um código, apague o quadro de «{code_share}», cole o código e toque em «{paste_load}».\nPara substituir um número que já tem uma montagem, toque nele duas vezes.',
     'Os controles «{volume}» e «{bgm}» em «{m_play}» mudam o volume do som.\nAs montagens salvas ficam só neste aparelho e não são enviadas para lugar nenhum. Não é preciso cadastro.\nAo trocar de celular, envie para o celular novo o código copiado com «{copy}» e leia do mesmo jeito com «{paste_load}» para ter a mesma montagem.',
     'Com «{to_title}» você volta ao início quando quiser. Sua montagem continua como está.\nEste guia pode ser visto de novo a qualquer momento com «{g_title}», ao lado do idioma na tela de início.'
   ] },
@@ -477,14 +492,15 @@ nl:{
   saved_to:' opgeslagen', slot_empty:'Leeg', code_copied:'Gekopieerd', copy_fail:"Kopiëren lukte niet. Selecteer de code en kopieer hem zelf", save_fail:"Opslaan lukte niet (controleer de vrije ruimte)", code_bad:'Code niet leesbaar', paste_prompt:'Plak een code', loaded:'Geladen', bgm:'Muziek', to_title:'Terug naar titel', world_h:'Hoogte (schermen)', s_thick:'Dikte',
   ask_title:'Terug naar de titel? De ballen verdwijnen. Je bouwsel blijft zoals het is.', yes:'Ja', no:'Nee', ask_clear:'Je hele bouwsel wissen?', save_none:'Er is nog niets gebouwd, dus niets om op te slaan',
   sample:"Voorbeelden", sm_1:"Hellingen", sm_2:"Dominostenen", sm_3:"Ventilator", ask_sample:"Dit voorbeeld laden? Je huidige bouwsel verdwijnt.", hint_stuck:"De bal is gestopt voor de finish. Tik op „{reset}” en daarna weer op „{drop}”, of verander bij „{m_build}” de „{s_ang}” van een helling.", g_sister_lead:"Een zusterapp die net zo rustig te spelen is.", g_sister:"Oto no Hakoniwa (Google Play)",
+  undo:'Ongedaan maken', ow_ask:'Overschrijven?', ow_hint:'Tik nog eens om te overschrijven', dup:'Nog zo een', dup_full:'Er kunnen niet meer onderdelen bij',
   g_title:'Speluitleg', g_prev:'Vorige', g_next:'Volgende',
   g_heads:['Welkom bij Shikumi no Hakoniwa', '{m_build}: onderdelen neerzetten', '{m_play}: de bal loslaten', 'Een hoog mechaniek bouwen', 'Opslaan en deelcode', 'Geluid, en alles blijft op dit apparaat', 'De titel en deze uitleg'],
   g_bodies:[
     'Zet hellingen, domino’s, wippen en ventilatoren neer en bouw een mechaniek dat de bal naar de finish brengt.\nDe bal en de domino’s rollen en vallen met echte natuurkunde. Er is geen tijdslimiet en je kunt niet verliezen.',
-    'Kies in „{m_build}” bijvoorbeeld „{t_ramp}”, „{t_domino}”, „{t_seesaw}”, „{t_fan}” of „{t_goal}” en tik op het scherm om het neer te zetten. „{t_spawn}” is de plek waar de bal vandaan komt.\nHoud een neergezet onderdeel met je vinger vast om het te verplaatsen. Bij het gekozen onderdeel veranderen de schuiven eronder de lengte, de helling en meer.\nFout gemaakt? Kies „{t_erase}” en tik op het onderdeel. „{clear_all}” haalt alles weg.',
+    'Kies in „{m_build}” bijvoorbeeld „{t_ramp}”, „{t_domino}”, „{t_seesaw}”, „{t_fan}” of „{t_goal}” en tik op het scherm om het neer te zetten. „{t_spawn}” is de plek waar de bal vandaan komt.\nHoud een neergezet onderdeel met je vinger vast om het te verplaatsen. Bij het gekozen onderdeel veranderen de schuiven eronder de lengte, de helling en meer.\nFout gemaakt? Kies „{t_erase}” en tik op het onderdeel. „{clear_all}” haalt alles weg.\nMet „{dup}” zet je van het gekozen onderdeel er nog een neer. Vlak na wissen of laden haalt „{undo}” onder op het bord alles terug.',
     'Ga naar „{m_play}” en tik op „{drop}”: de bal komt uit „{t_spawn}”. Raakt hij een onderdeel, dan zet het één het ander in gang, en een licht en een geluid laten weten wanneer hij bij de finish is.\n„{reset}” haalt de ballen weg en zet alles terug zoals aan het begin. Met de schuif „{speed}” gaat alles langzamer of sneller.',
     'Met de schuif „{world_h}” wordt het mechaniek tot 10 schermen hoog. In „{m_build}” schuiven de knoppen ▲ ▼ rechtsonder het beeld omhoog en omlaag.\nIn „{m_play}” volgt het beeld de bal.',
-    'Tik op „{save_mode}” en daarna op een nummer van 1 tot 6 om daar op te slaan. Om te laden tik je nog eens op „{save_mode}” zodat het opslaan stopt, en daarna op een nummer met ●. Een mechaniek dat niet is opgeslagen, verdwijnt als de app wordt gesloten.\n„{code_share}” maakt van het mechaniek een tekstcode. Tik op „{copy}” en stuur de code, dan kan iemand anders hetzelfde bouwen. Om een code in te lezen, maak je het vak bij „{code_share}” leeg, plak je de code en tik je op „{paste_load}”.',
+    'Tik op „{save_mode}” en daarna op een nummer van 1 tot 6 om daar op te slaan. Om te laden tik je nog eens op „{save_mode}” zodat het opslaan stopt, en daarna op een nummer met ●. Een mechaniek dat niet is opgeslagen, verdwijnt als de app wordt gesloten.\n„{code_share}” maakt van het mechaniek een tekstcode. Tik op „{copy}” en stuur de code, dan kan iemand anders hetzelfde bouwen. Om een code in te lezen, maak je het vak bij „{code_share}” leeg, plak je de code en tik je op „{paste_load}”.\nWil je een gevuld nummer overschrijven, tik er dan twee keer op.',
     'De schuiven „{volume}” en „{bgm}” in „{m_play}” regelen hoe hard het geluid is.\nOpgeslagen bouwsels blijven alleen op dit apparaat en worden nergens naartoe gestuurd. Registreren is niet nodig.\nNieuwe telefoon? Stuur de met „{copy}” gekopieerde code naar de nieuwe telefoon en lees hem daar op dezelfde manier in met „{paste_load}”, dan heb je hetzelfde bouwsel.',
     'Met „{to_title}” ga je altijd terug naar de titel. Je bouwsel blijft zoals het is.\nDeze uitleg kun je altijd opnieuw bekijken met „{g_title}” naast de taal op het titelscherm.'
   ] },
@@ -509,14 +525,15 @@ sv:{
   saved_to:' sparad', slot_empty:'Tom', code_copied:'Kopierad', copy_fail:"Kunde inte kopiera. Markera koden och kopiera den själv", save_fail:"Kunde inte spara (kontrollera ledigt utrymme)", code_bad:'Koden går inte att läsa', paste_prompt:'Klistra in en kod', loaded:'Laddad', bgm:'Musik', to_title:'Till startsidan', world_h:'Höjd (skärmar)', s_thick:'Tjocklek',
   ask_title:'Tillbaka till startsidan? Kulorna försvinner. Ditt bygge blir kvar som det är.', yes:'Ja', no:'Nej', ask_clear:'Radera hela ditt bygge?', save_none:'Inget byggt än, så inget att spara',
   sample:"Exempel", sm_1:"Bara ramper", sm_2:"Domino", sm_3:"Fläkt", ask_sample:"Ladda det här exemplet? Ditt nuvarande bygge försvinner.", hint_stuck:"Kulan stannade före målet. Tryck på ”{reset}” och sedan ”{drop}” igen, eller ändra ”{s_ang}” på en ramp under ”{m_build}”.", g_sister_lead:"En systerapp som är lika lugn att spela.", g_sister:"Oto no Hakoniwa (Google Play)",
+  undo:'Ångra', ow_ask:'Skriv över?', ow_hint:'Tryck igen för att skriva över', dup:'En till likadan', dup_full:'Det går inte att lägga till fler delar',
   g_title:'Så spelar du', g_prev:'Föregående', g_next:'Nästa',
   g_heads:['Välkommen till Shikumi no Hakoniwa', '{m_build}: placera delarna', '{m_play}: släpp kulan', 'Bygg en hög maskin', 'Spara och delningskod', 'Ljud, och allt stannar på den här enheten', 'Startsidan och den här guiden'],
   g_bodies:[
     'Placera ramper, dominobrickor, gungbrädor och fläktar och bygg en maskin som får kulan till målet.\nKulan och brickorna rullar och välter med riktig fysik. Det finns ingen tidsgräns och inget sätt att förlora.',
-    'Under ”{m_build}” väljer du till exempel ”{t_ramp}”, ”{t_domino}”, ”{t_seesaw}”, ”{t_fan}” eller ”{t_goal}” och trycker på skärmen för att placera. ”{t_spawn}” är stället där kulan kommer ut.\nHåll fingret på en placerad del för att flytta den. För den valda delen ändrar reglagen under längd, lutning med mera.\nOm det blir fel, välj ”{t_erase}” och tryck på delen. ”{clear_all}” tar bort allt.',
+    'Under ”{m_build}” väljer du till exempel ”{t_ramp}”, ”{t_domino}”, ”{t_seesaw}”, ”{t_fan}” eller ”{t_goal}” och trycker på skärmen för att placera. ”{t_spawn}” är stället där kulan kommer ut.\nHåll fingret på en placerad del för att flytta den. För den valda delen ändrar reglagen under längd, lutning med mera.\nOm det blir fel, välj ”{t_erase}” och tryck på delen. ”{clear_all}” tar bort allt.\nMed ”{dup}” lägger du till en till av den valda delen. Direkt efter att du raderat eller laddat tar ”{undo}” längst ner på brädan tillbaka det.',
     'Byt till ”{m_play}” och tryck på ”{drop}”: kulan kommer ut ur ”{t_spawn}”. Träffar den en del sätter det ena igång det andra, och ett ljus och ett ljud säger till när den når målet.\n”{reset}” tar bort kulorna och ställer tillbaka allt som i början. Reglaget ”{speed}” gör rörelsen långsammare eller snabbare.',
     'Reglaget ”{world_h}” gör maskinen upp till 10 skärmar hög. Under ”{m_build}” flyttar knapparna ▲ ▼ längst ner till höger vyn upp och ner.\nUnder ”{m_play}” följer vyn kulan.',
-    'Tryck på ”{save_mode}” och sedan på ett nummer från 1 till 6 för att spara där. För att ladda trycker du på ”{save_mode}” igen så att sparandet slutar, och sedan på ett nummer med ●. En maskin som inte är sparad försvinner när appen stängs.\n”{code_share}” gör maskinen till en textkod. Tryck på ”{copy}” och skicka koden, så kan någon annan bygga samma sak. För att läsa in en kod tömmer du rutan under ”{code_share}”, klistrar in koden och trycker på ”{paste_load}”.',
+    'Tryck på ”{save_mode}” och sedan på ett nummer från 1 till 6 för att spara där. För att ladda trycker du på ”{save_mode}” igen så att sparandet slutar, och sedan på ett nummer med ●. En maskin som inte är sparad försvinner när appen stängs.\n”{code_share}” gör maskinen till en textkod. Tryck på ”{copy}” och skicka koden, så kan någon annan bygga samma sak. För att läsa in en kod tömmer du rutan under ”{code_share}”, klistrar in koden och trycker på ”{paste_load}”.\nVill du skriva över ett nummer som redan är fyllt, tryck på det två gånger.',
     'Reglagen ”{volume}” och ”{bgm}” under ”{m_play}” ändrar ljudets volym.\nSparade byggen finns bara kvar på den här enheten och skickas ingenstans. Ingen registrering behövs.\nNär du byter telefon skickar du koden som du kopierat med ”{copy}” till den nya telefonen och läser in den på samma sätt med ”{paste_load}”, så får du samma bygge.',
     'Med ”{to_title}” kommer du när som helst tillbaka till startsidan. Ditt bygge blir kvar som det är.\nDen här guiden kan du när som helst visa igen med ”{g_title}” bredvid språket på startsidan.'
   ] },
@@ -541,14 +558,15 @@ ko:{
   saved_to:'번에 저장했습니다', slot_empty:'빈칸', code_copied:'복사했습니다', copy_fail:"복사하지 못했습니다. 코드를 선택해 직접 복사해 주세요", save_fail:"저장하지 못했습니다(기기의 남은 용량을 확인해 주세요)", code_bad:'코드를 읽을 수 없습니다', paste_prompt:'코드를 붙여넣어 주세요', loaded:'불러왔습니다', bgm:'음악', to_title:'타이틀로 돌아가기', world_h:'높이(화면 수)', s_thick:'두께',
   ask_title:'타이틀로 돌아갈까요? 공은 사라집니다. 장치는 그대로 남습니다.', yes:'네', no:'아니요', ask_clear:'만든 장치를 모두 지울까요?', save_none:'장치가 없어서 저장할 수 없습니다',
   sample:"예시", sm_1:"경사만", sm_2:"도미노", sm_3:"선풍기", ask_sample:"이 예시를 불러올까요? 지금 만든 장치는 사라집니다.", hint_stuck:"공이 골에 닿기 전에 멈췄습니다. 「{reset}」를 누르고 다시 「{drop}」를 누르거나, 「{m_build}」에서 경사의 「{s_ang}」를 바꿔 보세요.", g_sister_lead:"조용히 즐길 수 있는 자매 앱입니다.", g_sister:"Oto no Hakoniwa (Google Play)",
+  undo:'실행 취소', ow_ask:'덮어쓸까요?', ow_hint:'한 번 더 누르면 덮어씁니다', dup:'똑같은 것 하나 더', dup_full:'더 이상 놓을 수 없습니다',
   g_title:'노는 법', g_prev:'이전', g_next:'다음',
   g_heads:['환영합니다', '{m_build}: 장치 놓기', '{m_play}: 공 떨어뜨리기', '높은 장치 만들기', '저장과 공유 코드', '소리, 그리고 이 기기 안에만', '타이틀과 이 안내'],
   g_bodies:[
     '경사·도미노·시소·선풍기를 놓아서 공을 골까지 보내는 장치를 만드는 놀이입니다.\n공도 도미노도 실제 물리로 구르고 넘어집니다. 시간 제한도, 실패도 없습니다.',
-    '「{m_build}」에서 「{t_ramp}」「{t_domino}」「{t_seesaw}」「{t_fan}」「{t_goal}」 등을 고르고 화면을 탭하면 놓을 수 있습니다. 「{t_spawn}」은 공이 떨어지는 곳입니다.\n놓은 장치는 손가락으로 누른 채 움직일 수 있습니다. 고른 장치는 아래 슬라이더로 길이나 기울기 등을 바꿀 수 있습니다.\n잘못 놓았으면 「{t_erase}」를 고르고 탭합니다. 「{clear_all}」로 전부 지울 수 있습니다.',
+    '「{m_build}」에서 「{t_ramp}」「{t_domino}」「{t_seesaw}」「{t_fan}」「{t_goal}」 등을 고르고 화면을 탭하면 놓을 수 있습니다. 「{t_spawn}」은 공이 떨어지는 곳입니다.\n놓은 장치는 손가락으로 누른 채 움직일 수 있습니다. 고른 장치는 아래 슬라이더로 길이나 기울기 등을 바꿀 수 있습니다.\n잘못 놓았으면 「{t_erase}」를 고르고 탭합니다. 「{clear_all}」로 전부 지울 수 있습니다.\n고른 장치는 「{dup}」로 하나 더 놓을 수 있습니다. 지우거나 불러온 직후에는 판 아래의 「{undo}」로 되돌릴 수 있습니다.',
     '「{m_play}」로 바꾸고 「{drop}」를 누르면 「{t_spawn}」에서 공이 떨어집니다. 장치에 닿으면 차례차례 움직이고, 골에 들어가면 빛과 소리로 알려 줍니다.\n「{reset}」로 공을 지우고 처음 모양으로 되돌립니다. 「{speed}」 슬라이더로 움직임을 느리게도 빠르게도 할 수 있습니다.',
     '「{world_h}」 슬라이더로 장치를 세로로 최대 10화면까지 길게 만들 수 있습니다. 「{m_build}」에서는 오른쪽 아래의 ▲ ▼ 로 위아래로 움직일 수 있습니다.\n「{m_play}」에서는 화면이 공을 따라 움직입니다.',
-    '「{save_mode}」를 누른 다음 1~6 번호를 누르면 거기에 저장됩니다. 불러올 때는 「{save_mode}」를 한 번 더 눌러 저장을 끝낸 다음 ● 번호를 누릅니다. 저장하지 않은 장치는 앱을 닫으면 사라집니다.\n「{code_share}」를 열면 장치가 글자 코드가 됩니다. 「{copy}」한 코드를 보내면 다른 사람도 같은 장치를 만들 수 있습니다. 코드를 읽을 때는 「{code_share}」 칸의 글자를 지우고 코드를 붙여넣은 다음 「{paste_load}」를 누릅니다.',
+    '「{save_mode}」를 누른 다음 1~6 번호를 누르면 거기에 저장됩니다. 불러올 때는 「{save_mode}」를 한 번 더 눌러 저장을 끝낸 다음 ● 번호를 누릅니다. 저장하지 않은 장치는 앱을 닫으면 사라집니다.\n「{code_share}」를 열면 장치가 글자 코드가 됩니다. 「{copy}」한 코드를 보내면 다른 사람도 같은 장치를 만들 수 있습니다. 코드를 읽을 때는 「{code_share}」 칸의 글자를 지우고 코드를 붙여넣은 다음 「{paste_load}」를 누릅니다.\n이미 저장된 번호에 저장할 때는 두 번 누르면 덮어씁니다.',
     '「{m_play}」의 「{volume}」과 「{bgm}」 슬라이더로 소리 크기를 바꿀 수 있습니다.\n저장한 장치는 이 기기 안에만 남고 어디에도 보내지지 않습니다. 가입도 필요 없습니다.\n휴대폰을 바꿀 때는 「{copy}」한 코드를 새 휴대폰으로 보내고, 같은 방법으로 「{paste_load}」로 읽으면 같은 장치를 쓸 수 있습니다.',
     '「{to_title}」로 언제든지 타이틀로 돌아갈 수 있습니다. 장치는 그대로 남습니다.\n이 안내는 타이틀의 언어 옆에 있는 「{g_title}」으로 언제든지 볼 수 있습니다.'
   ] },
@@ -573,14 +591,15 @@ zh:{
   saved_to:' 已保存', slot_empty:'空', code_copied:'已复制', copy_fail:"无法复制。请选中代码手动复制", save_fail:"无法保存(请检查设备剩余空间)", code_bad:'无法读取代码', paste_prompt:'请粘贴代码', loaded:'已读取', bgm:'音乐', to_title:'返回标题', world_h:'高度(屏数)', s_thick:'厚度',
   ask_title:'返回标题吗？小球会消失，机关会原样保留。', yes:'是', no:'否', ask_clear:'要清除做好的全部机关吗？', save_none:'没有机关，无法保存',
   sample:"示例", sm_1:"只有斜坡", sm_2:"多米诺", sm_3:"风扇", ask_sample:"要读取这个示例吗？现在做好的机关会消失。", hint_stuck:"小球在到达终点前停住了。点「{reset}」，再点「{drop}」，或者在「{m_build}」里改一下斜坡的「{s_ang}」。", g_sister_lead:"同样可以安静玩的姐妹作。", g_sister:"Oto no Hakoniwa (Google Play)",
+  undo:'撤销', ow_ask:'要覆盖吗？', ow_hint:'再点一次就会覆盖', dup:'再来一个一样的', dup_full:'不能再放更多了',
   g_title:'玩法', g_prev:'上一页', g_next:'下一页',
   g_heads:['欢迎', '{m_build}：放置机关', '{m_play}：放下小球', '做一个高高的机关', '保存与分享代码', '声音，以及只留在这台设备上', '标题画面与这份玩法'],
   g_bodies:[
     '放置斜坡、多米诺、跷跷板和风扇，做出把小球送到终点的机关。\n小球和多米诺都用真实物理滚动、倒下。没有时间限制，也不会失败。',
-    '在「{m_build}」里选择「{t_ramp}」「{t_domino}」「{t_seesaw}」「{t_fan}」「{t_goal}」等，点一下画面就能放置。「{t_spawn}」是小球落下的地方。\n放好的机关可以用手指按住拖动。选中的机关可以用下面的滑块改变长度、倾斜等。\n放错了就选「{t_erase}」再点一下。「{clear_all}」可以全部清除。',
+    '在「{m_build}」里选择「{t_ramp}」「{t_domino}」「{t_seesaw}」「{t_fan}」「{t_goal}」等，点一下画面就能放置。「{t_spawn}」是小球落下的地方。\n放好的机关可以用手指按住拖动。选中的机关可以用下面的滑块改变长度、倾斜等。\n放错了就选「{t_erase}」再点一下。「{clear_all}」可以全部清除。\n选中的机关可以用「{dup}」再放一个。刚删除或刚读取后，点画面下方的「{undo}」就能恢复。',
     '切换到「{m_play}」，点「{drop}」，小球就会从「{t_spawn}」落下。碰到机关就会一个接一个动起来，进入终点时会用光和声音提示。\n「{reset}」会清除小球，回到最初的样子。用「{speed}」滑块可以让动作变慢或变快。',
     '用「{world_h}」滑块，可以把机关纵向加长到最多 10 屏。在「{m_build}」时，可以用右下角的 ▲ ▼ 上下移动。\n在「{m_play}」时，画面会跟着小球移动。',
-    '先点「{save_mode}」，再点 1〜6 的编号，就会保存到那里。要读取时，再点一次「{save_mode}」结束保存，然后点带 ● 的编号。没有保存的机关，关闭应用后就会消失。\n打开「{code_share}」，机关会变成一串文字代码。点「{copy}」后把代码发给别人，对方就能做出同样的机关。读取代码时，先清空「{code_share}」框里的文字，粘贴代码，再点「{paste_load}」。',
+    '先点「{save_mode}」，再点 1〜6 的编号，就会保存到那里。要读取时，再点一次「{save_mode}」结束保存，然后点带 ● 的编号。没有保存的机关，关闭应用后就会消失。\n打开「{code_share}」，机关会变成一串文字代码。点「{copy}」后把代码发给别人，对方就能做出同样的机关。读取代码时，先清空「{code_share}」框里的文字，粘贴代码，再点「{paste_load}」。\n要保存到已有内容的编号时，点两次就会覆盖。',
     '用「{m_play}」里的「{volume}」和「{bgm}」滑块可以调节声音大小。\n保存的机关只留在这台设备上，不会发送到任何地方。也不需要注册。\n换手机时，把用「{copy}」复制的代码发到新手机上，同样用「{paste_load}」读取，就能使用同样的机关。',
     '点「{to_title}」随时可以回到标题画面。机关会原样保留。\n这份玩法随时可以在标题画面语言旁边的「{g_title}」里再看。'
   ] },
@@ -605,14 +624,15 @@ ar:{
   saved_to:' تم الحفظ', slot_empty:'فارغ', code_copied:'تم النسخ', copy_fail:"تعذّر النسخ. حدّد الرمز وانسخه يدويًا", save_fail:"تعذّر الحفظ (يرجى التحقق من مساحة التخزين)", code_bad:'تعذّرت قراءة الرمز', paste_prompt:'الصق الرمز من فضلك', loaded:'تم التحميل', bgm:'الموسيقى', to_title:'العودة إلى العنوان', world_h:'الارتفاع (عدد الشاشات)', s_thick:'السماكة',
   ask_title:'هل تريد العودة إلى العنوان؟ ستختفي الكرات، ويبقى التركيب كما هو.', yes:'نعم', no:'لا', ask_clear:'هل تريد حذف التركيب كله؟', save_none:'لا يوجد تركيب، فلا يمكن الحفظ',
   sample:"أمثلة", sm_1:"منحدرات فقط", sm_2:"دومينو", sm_3:"مروحة", ask_sample:"هل تريد تحميل هذا المثال؟ سيختفي تركيبك الحالي.", hint_stuck:"توقفت الكرة قبل الوصول إلى الهدف. اضغط «{reset}» ثم «{drop}» مرة أخرى، أو غيّر «{s_ang}» لمنحدر من «{m_build}».", g_sister_lead:"تطبيق شقيق يُلعب بهدوء مثله.", g_sister:"Oto no Hakoniwa (Google Play)",
+  undo:'تراجع', ow_ask:'استبدال؟', ow_hint:'المس مرة أخرى للاستبدال', dup:'واحدة أخرى مثلها', dup_full:'لا يمكن وضع قطع أكثر',
   g_title:'طريقة اللعب', g_prev:'السابق', g_next:'التالي',
   g_heads:['أهلًا بك', '{m_build}: وضع القطع', '{m_play}: إسقاط الكرة', 'بناء آلة عالية', 'الحفظ ورمز المشاركة', 'الصوت، وكل شيء يبقى على هذا الجهاز', 'شاشة العنوان وهذا الدليل'],
   g_bodies:[
     'ضع المنحدرات وأحجار الدومينو والأرجوحة والمراوح لتصنع آلة توصل الكرة إلى الهدف.\nالكرة وأحجار الدومينو تتدحرج وتسقط بفيزياء حقيقية. لا يوجد وقت محدّد ولا خسارة.',
-    'في «{m_build}» اختر مثلًا «{t_ramp}» أو «{t_domino}» أو «{t_seesaw}» أو «{t_fan}» أو «{t_goal}»، ثم المس الشاشة لوضعه. «{t_spawn}» هو المكان الذي تخرج منه الكرة.\nاضغط بإصبعك على قطعة موضوعة لتحريكها. للقطعة المختارة تغيّر المنزلقات في الأسفل الطول والميل وغير ذلك.\nإذا أخطأت، اختر «{t_erase}» ثم المس القطعة. «{clear_all}» يزيل كل شيء.',
+    'في «{m_build}» اختر مثلًا «{t_ramp}» أو «{t_domino}» أو «{t_seesaw}» أو «{t_fan}» أو «{t_goal}»، ثم المس الشاشة لوضعه. «{t_spawn}» هو المكان الذي تخرج منه الكرة.\nاضغط بإصبعك على قطعة موضوعة لتحريكها. للقطعة المختارة تغيّر المنزلقات في الأسفل الطول والميل وغير ذلك.\nإذا أخطأت، اختر «{t_erase}» ثم المس القطعة. «{clear_all}» يزيل كل شيء.\nللقطعة المختارة، «{dup}» يضيف واحدة أخرى. بعد المسح أو التحميل مباشرة، يعيد «{undo}» أسفل اللوح ما كان.',
     'انتقل إلى «{m_play}» والمس «{drop}»: تخرج الكرة من «{t_spawn}». عندما تصطدم بقطعة تتحرك القطع واحدة تلو الأخرى، ويُعلمك ضوء وصوت عندما تصل إلى الهدف.\n«{reset}» يزيل الكرات ويعيد كل شيء كما كان في البداية. منزلق «{speed}» يجعل الحركة أبطأ أو أسرع.',
     'منزلق «{world_h}» يجعل الآلة بارتفاع يصل إلى 10 شاشات. في «{m_build}» يحرّك الزرّان ▲ ▼ أسفل اليمين العرض إلى الأعلى والأسفل.\nفي «{m_play}» يتبع العرض الكرة.',
-    'المس «{save_mode}» ثم رقمًا من 1 إلى 6 للحفظ هناك. للتحميل المس «{save_mode}» مرة أخرى لإيقاف الحفظ، ثم رقمًا عليه ●. الآلة غير المحفوظة تختفي عند إغلاق التطبيق.\n«{code_share}» يحوّل الآلة إلى رمز نصي. المس «{copy}» وأرسل الرمز، فيستطيع شخص آخر بناء الشيء نفسه. لقراءة رمز، امسح ما في خانة «{code_share}» والصق الرمز، ثم المس «{paste_load}».',
+    'المس «{save_mode}» ثم رقمًا من 1 إلى 6 للحفظ هناك. للتحميل المس «{save_mode}» مرة أخرى لإيقاف الحفظ، ثم رقمًا عليه ●. الآلة غير المحفوظة تختفي عند إغلاق التطبيق.\n«{code_share}» يحوّل الآلة إلى رمز نصي. المس «{copy}» وأرسل الرمز، فيستطيع شخص آخر بناء الشيء نفسه. لقراءة رمز، امسح ما في خانة «{code_share}» والصق الرمز، ثم المس «{paste_load}».\nللحفظ فوق رقم فيه تركيب، المسه مرتين.',
     'منزلقا «{volume}» و«{bgm}» في «{m_play}» يغيّران مستوى الصوت.\nالتركيبات المحفوظة تبقى على هذا الجهاز فقط ولا تُرسَل إلى أي مكان. لا حاجة إلى تسجيل.\nعند تغيير الهاتف، أرسل الرمز الذي نسخته عبر «{copy}» إلى الهاتف الجديد واقرأه بالطريقة نفسها عبر «{paste_load}» لتحصل على التركيب نفسه.',
     'بـ«{to_title}» تعود إلى العنوان في أي وقت. يبقى التركيب كما هو.\nيمكنك عرض هذا الدليل مرة أخرى في أي وقت عبر «{g_title}» بجانب اللغة في شاشة العنوان.'
   ] } };
@@ -622,7 +642,7 @@ var lang='ja';
 function t(k){ var d=I18N[lang]||{}; if(d[k]!=null)return d[k]; var j=I18N.ja||{}; return (j[k]!=null)?j[k]:k; }
 function applyLang(l){ lang=l; document.documentElement.lang=l; document.documentElement.dir=(l==='ar')?'rtl':'ltr';
   var ns=document.querySelectorAll('[data-i18n]'); for(var i=0;i<ns.length;i++){ ns[i].innerHTML=t(ns[i].getAttribute('data-i18n')); }
-  try{ localStorage.setItem('shikumi_lang',l); }catch(e){} renderSliders();
+  try{ localStorage.setItem('shikumi_lang',l); }catch(e){} renderSliders(); renderSlots();
   if(stuckShown){ var sh=document.getElementById('stuckHint'); if(sh) sh.textContent=gtext(t('hint_stuck')); }   // 止まった玉の案内も その言語に
   if(guideOv) guideOv._draw(); }   // はじめての あそびかた も、同じページのまま その言語に
 function buildLangSelect(host){ if(!host)return; var sel=document.createElement('select');
@@ -797,7 +817,7 @@ function sampleLayout(k){
   g.push({type:'goal', x:372, y:H-4, w:96});
   return {gadgets:g, spawn:sp, worldTall:false, worldBottom:H};
 }
-function loadSample(k){ if(applyLayout(sampleLayout(k))) toast(t('loaded')); }
+function loadSample(k){ var snap=undoSnapshot(); if(applyLayout(sampleLayout(k))){ toast(t('loaded')); offerUndo(snap); } }
 
 /* ---------- 入力(つくる) ---------- */
 function hitGadget(g,x,y){
@@ -819,7 +839,7 @@ function pickGadget(x,y){ for(var i=gadgets.length-1;i>=0;i--){ if(hitGadget(gad
 
 function onDown(x,y){
   if(mode!=='build') return;
-  if(tool==='erase'){ erasing=true; eraseAt(x,y); return; }
+  if(tool==='erase'){ erasing=true; eraseSnap=undoSnapshot(); eraseAt(x,y); return; }
   if(tool==='spawn'){ spawn={x:x,y:y}; sel=null; renderSliders(); return; }
   if(Math.hypot(x-spawn.x,y-spawn.y)<18){ dragging={spawn:true}; sel=null; renderSliders(); return; }
   var g=pickGadget(x,y);
@@ -833,9 +853,78 @@ function onMove(x,y){
   dragging.x=clamp(x-dragDX,10,W-10); dragging.y=clamp(y-dragDY,10,worldBottom-10);
   rebuildGadget(dragging);
 }
-function onUp(){ dragging=null; erasing=false; }
-function eraseAt(x,y){ var g=pickGadget(x,y); if(g){ if(sel===g)sel=null; clearBodies(g); gadgets.splice(gadgets.indexOf(g),1); renderSliders(); } }
+function onUp(){ dragging=null; erasing=false; eraseSnap=null; }
+function eraseAt(x,y){ var g=pickGadget(x,y); if(g){ if(sel===g)sel=null; clearBodies(g); gadgets.splice(gadgets.indexOf(g),1); renderSliders(); offerUndo(eraseSnap); } }   // 1回のなぞりで消した分は まとめて戻せる
 function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
+
+/* ---------- 「元に戻す」(よびだす・部品を消す・全部消すの直後・数秒だけ) ----------
+   音の箱庭と同じ形。直前のしくみ(数値だけの写し)を持っておき、押されたら戻す。
+   そのあと盤面を触る・つまみを動かす・モードやタイトルを切り替えると引っこめる(あとの編集を消さない) */
+var UNDO_MS=7000, undoSnap=null, undoTimer=null, eraseSnap=null;
+var PARAM_KEYS=['type','x','y','len','thick','ang','w','h','dir','power'];
+function copyGadget(g){ var c={}; for(var i=0;i<PARAM_KEYS.length;i++){ var k=PARAM_KEYS[i]; if(g[k]!==undefined) c[k]=g[k]; } return c; }
+function undoSnapshot(){ if(!gadgets.length) return null;   // 空の盤面は戻す意味がない
+  return {gadgets:gadgets.map(copyGadget), sx:spawn.x, sy:spawn.y, tall:worldTall, wb:worldBottom, h:H, camY:camY}; }
+function hideUndo(){ undoSnap=null; if(undoTimer){ clearTimeout(undoTimer); undoTimer=null; }
+  var el=document.getElementById('undoBar'); if(el) el.style.display='none'; }
+function offerUndo(snap){ if(!snap || mode!=='build') return; hideUndo(); undoSnap=snap;
+  var el=document.getElementById('undoBar'); if(el) el.style.display=''; undoTimer=setTimeout(hideUndo, UNDO_MS); }
+function doUndo(){ var s=undoSnap; if(!s) return; hideUndo(); dragging=null; erasing=false;
+  gadgets.forEach(clearBodies); gadgets=s.gadgets.map(copyGadget); spawn.x=s.sx; spawn.y=s.sy;
+  worldTall=s.tall; worldBottom=(s.tall||s.h===H)?s.wb:H; camY=s.camY;   // 床の高さも そのまま戻す(間に画面の高さが変わった時だけ 今の高さ)
+  sel=null; rebuildWorld(simActive); renderSliders(); updateWorldUI(); }
+
+/* ---------- もう一つ同じ物 ----------
+   角度と大きさが同じ部品を、盤の中で ほかと重なりにくい すぐそばに置いて、新しい方を選ぶ */
+var MAX_GADGETS=3000;   // 保存・共有コードが読める上限と同じ(deserialize)
+function boxOf(g){   // 部品の占める四角 [中心x, 中心y, 半分の幅, 半分の高さ, 角度]
+  if(g.type==='ramp') return [g.x,g.y,g.len/2,(g.thick||12)/2,(g.ang||0)*Math.PI/180];
+  if(g.type==='seesaw') return [g.x,g.y+6,g.len/2,14,0];
+  if(g.type==='domino') return [g.x,g.y-g.h/2,g.w/2,g.h/2,0];
+  if(g.type==='fan') return [g.x,g.y,g.w/2,g.h/2,0];
+  return [g.x,g.y,g.w/2+3,24,0];
+}
+function corners(b){ var c=Math.cos(b[4]), s=Math.sin(b[4]), hw=Math.max(1,b[2]-1.5), hh=Math.max(1,b[3]-1.5), out=[];
+  [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(function(d){ var x=d[0]*hw, y=d[1]*hh; out.push([b[0]+x*c-y*s, b[1]+x*s+y*c]); }); return out; }
+function overlaps(a,b){ var A=corners(a), B=corners(b), axes=[a[4],a[4]+Math.PI/2,b[4],b[4]+Math.PI/2];
+  for(var i=0;i<axes.length;i++){ var ax=Math.cos(axes[i]), ay=Math.sin(axes[i]);
+    var pa=A.map(function(p){ return p[0]*ax+p[1]*ay; }), pb=B.map(function(p){ return p[0]*ax+p[1]*ay; });
+    if(Math.max.apply(null,pa)<=Math.min.apply(null,pb) || Math.max.apply(null,pb)<=Math.min.apply(null,pa)) return false; }
+  return true; }
+/* ドミノが坂の上に立っているときは、となりも坂の面にそって置く(宙に浮かせない) */
+function slopeUnder(g){ if(g.type!=='domino') return 0;
+  for(var i=0;i<gadgets.length;i++){ var r=gadgets[i]; if(r.type!=='ramp'||Math.abs(r.ang)>=80) continue;
+    var a=r.ang*Math.PI/180, dx=g.x-r.x; if(Math.abs(dx)>r.len/2*Math.cos(a)) continue;
+    var top=r.y+dx*Math.tan(a)-(r.thick||12)/2/Math.cos(a); if(Math.abs(g.y-top)<9) return Math.tan(a); }
+  return 0; }
+function dupPlace(g){
+  var b=boxOf(g), c=Math.abs(Math.cos(b[4])), s=Math.abs(Math.sin(b[4]));
+  var bw=2*(b[2]*c+b[3]*s), bh=2*(b[2]*s+b[3]*c);
+  var stepX=g.type==='domino'?22:Math.ceil(bw)+10, stepY=g.type==='domino'?Math.ceil(bh)+8:Math.ceil(bh)+12;
+  var slope=slopeUnder(g), list=[], k;
+  if(g.type==='domino'){ for(k=1;k<=6;k++){ list.push([stepX*k,stepX*k*slope],[-stepX*k,-stepX*k*slope]); }
+    for(k=1;k<=3;k++){ list.push([0,stepY*k],[0,-stepY*k]); } }
+  else { for(k=1;k<=5;k++){ list.push([0,stepY*k],[0,-stepY*k],[stepX*k,0],[-stepX*k,0],[stepX*k,stepY*k],[-stepX*k,stepY*k]); } }
+  var best=null, bestScore=1e9;
+  for(var i=0;i<list.length;i++){
+    var x=g.x+list[i][0], y=g.y+list[i][1];
+    var n=copyGadget(g); n.x=x; n.y=y;
+    var nb=boxOf(n);
+    if(x<10||x>W-10||y<10||y>worldBottom-10) continue;
+    if(nb[0]-bw/2<0||nb[0]+bw/2>W||nb[1]-bh/2<0||nb[1]+bh/2>worldBottom+14) continue;
+    var hit=0; for(var j=0;j<gadgets.length;j++){ if(overlaps(nb,boxOf(gadgets[j]))) hit++; }
+    if(Math.hypot(nb[0]-spawn.x,nb[1]-spawn.y)<Math.min(b[2],b[3])+12) hit++;
+    var score=hit*1000+((nb[1]<camY||nb[1]>camY+H)?500:0)+i;   // 重なり → 見える所 → 近い順
+    if(score<bestScore){ bestScore=score; best=n; }
+  }
+  if(!best){ best=copyGadget(g); best.x=clamp(g.x+(g.x>W/2?-14:14),10,W-10); best.y=clamp(g.y+(g.y>worldBottom/2?-14:14),10,worldBottom-10); }
+  return best;
+}
+function dupSelected(){
+  if(mode!=='build'||!sel||gadgets.indexOf(sel)<0) return;
+  if(gadgets.length>=MAX_GADGETS){ toast(t('dup_full')); var h=document.getElementById('toolHint'); if(h) h.textContent=t('dup_full'); return; }
+  var ng=dupPlace(sel); hideUndo(); gadgets.push(ng); makeBodies(ng,false); sel=ng; renderSliders();
+}
 
 /* ---------- あそぶ ---------- */
 function enterPlay(){ mode='play'; simActive=true; rebuildWorld(true); accum=0; }
@@ -1001,24 +1090,40 @@ function applyLayout(d){
   rebuildWorld(simActive); renderSliders(); updateWorldUI(); return true;
 }
 function slotCode(i){ try{ return localStorage.getItem(SLOT_KEY+i); }catch(e){ return null; } }
-function toast(msg){ var el=document.getElementById('saveModeLbl'); if(!el)return; el.textContent=' '+msg;
-  clearTimeout(toast._t); toast._t=setTimeout(function(){ el.textContent=saveMode?' ('+t('save_mode')+')':''; },1500); }
+function toast(msg,ms){ var el=document.getElementById('saveModeLbl'); if(!el)return; el.textContent=' '+msg;
+  clearTimeout(toast._t); toast._t=setTimeout(function(){ el.textContent=saveMode?' ('+t('save_mode')+')':''; },ms||1500); }
+/* 中身のある枠は2回押しで上書き。owSlot=いま「上書きしますか」になっている番号(0=なし)。数秒で元に戻る */
+var OW_MS=4000, OW_GUARD_MS=500, owSlot=0, owTimer=null, owAt=0;
+function clearOw(){ if(owTimer){ clearTimeout(owTimer); owTimer=null; } if(!owSlot) return; owSlot=0; renderSlots(); }
+function armOw(i){ clearOw(); owSlot=i; owAt=Date.now(); owTimer=setTimeout(clearOw,OW_MS); renderSlots(); toast(t('ow_hint'),OW_MS); }
 function renderSlots(){
   var host=document.getElementById('slotSeg'); if(!host)return; host.innerHTML='';
   for(var i=1;i<=SLOT_N;i++){ (function(i){
     var filled=!!slotCode(i), c=document.createElement('div');
-    c.className='chip'+(filled?' on':''); c.innerHTML='<span class="em">'+(filled?'●':'○')+'</span>'+i;
+    var ask=(owSlot===i);
+    c.className='chip'+(filled?' on':'')+(ask?' ask':''); c.innerHTML=ask?(i+' '+t('ow_ask')):('<span class="em">'+(filled?'●':'○')+'</span>'+i);
     c.setAttribute('role','button'); c.tabIndex=0;   // キーボード・スイッチでも押せる(Enter / スペースは bind() の keydown)
-    c.setAttribute('aria-label', t('saved')+' '+i+(filled?'':' ('+t('slot_empty')+')'));
+    c.setAttribute('aria-label', ask?(i+' '+t('ow_ask')+' '+t('ow_hint')):(t('saved')+' '+i+(filled?'':' ('+t('slot_empty')+')')));
     c.addEventListener('click',function(){
       if(saveMode && !gadgets.length){ toast(t('save_none')); return; }   // しくみが0個なら保存しない(空の盤で上書きしないように・2026-11-11)
-      if(saveMode){ var okS=false; try{ localStorage.setItem(SLOT_KEY+i, serialize()); okS=true; }catch(e){}
-        toast(okS ? i+t('saved_to') : t('save_fail')); renderSlots(); }   // 保存できなかったら「保存しました」は出さない
-      else if(filled){ if(!applyLayout(deserialize(slotCode(i)))) toast(t('code_bad')); }
+      if(saveMode){
+        if(filled){
+          if(owSlot!==i){ armOw(i); refocusSlot(i); return; }
+          if(Date.now()-owAt<OW_GUARD_MS) return;   // すばやい2度押し(手のふるえ等)では上書きしない
+        }
+        clearOw(); var okS=false; try{ keepBroken(i); localStorage.setItem(SLOT_KEY+i, serialize()); okS=true; }catch(e){}
+        toast(okS ? i+t('saved_to') : t('save_fail')); renderSlots(); refocusSlot(i); }   // 保存できなかったら「保存しました」は出さない
+      else if(filled){ var snap=undoSnapshot(); if(applyLayout(deserialize(slotCode(i)))) offerUndo(snap); else toast(t('code_bad')); }
     });
     host.appendChild(c);
   })(i); }
 }
+/* 🔴枠の中身が こわれて読めないときは、上から書く前に 別の名前で 1つだけ残す。残せなければ 書かない(呼ぶ側の try で「保存できませんでした」) */
+function keepBroken(i){
+  var old=slotCode(i), key=SLOT_KEY+i+'_broken';
+  if(old && !deserialize(old) && localStorage.getItem(key)===null) localStorage.setItem(key, old);
+}
+function refocusSlot(i){ var host=document.getElementById('slotSeg'), el=host&&host.children&&host.children[i-1]; if(el&&el.focus){ try{ el.focus({preventScroll:true}); }catch(e){} } }
 function refreshCode(){ var a=document.getElementById('codeArea'); if(a) a.value=serialize(); }
 
 /* ---------- 扇風機の力場・ゴール判定 ---------- */
@@ -1202,13 +1307,14 @@ function renderSliders(){
   var host=document.getElementById('sliders'); if(!host)return; host.innerHTML='';
   document.getElementById('toolHint').innerHTML=t('hint_'+tool);
   if(!sel)return;
+  var dupB=document.createElement('button'); dupB.type='button'; dupB.id='dupBtn'; dupB.className='act'; dupB.textContent=t('dup'); dupB.addEventListener('click',dupSelected);
   function add(labelKey,min,max,step,val,cb,unit){
     var lab=document.createElement('div'); lab.className='slabel';
     var s1=document.createElement('span'); s1.textContent=t(labelKey);
     var s2=document.createElement('span'); s2.textContent=Math.round(val)+(unit||'');
     lab.appendChild(s1); lab.appendChild(s2);
     var inp=document.createElement('input'); inp.type='range'; inp.min=min; inp.max=max; inp.step=step; inp.value=val;
-    inp.addEventListener('input',function(){ var v=parseFloat(inp.value); s2.textContent=Math.round(v)+(unit||''); cb(v); rebuildGadget(sel); });
+    inp.addEventListener('input',function(){ var v=parseFloat(inp.value); s2.textContent=Math.round(v)+(unit||''); cb(v); hideUndo(); rebuildGadget(sel); });
     host.appendChild(lab); host.appendChild(inp);
   }
   if(sel.type==='ramp'){ add('s_len',60,220,2,sel.len,function(v){sel.len=v;}); add('s_ang',-45,45,1,sel.ang,function(v){sel.ang=v;},'°'); }
@@ -1218,6 +1324,7 @@ function renderSliders(){
   // 「弱い」との指摘(2026-08-04ヒロ)。15で重力の約2.8倍=真上にも吹き上げられる。旧作品(1〜3)は同じ動きのまま
   else if(sel.type==='fan'){ add('s_dir',0,360,5,sel.dir,function(v){sel.dir=v;},'°'); add('s_power',1,15,0.5,sel.power*1,function(v){sel.power=v;}); }
   else if(sel.type==='goal'){ add('s_size',56,120,2,sel.w,function(v){sel.w=v;}); }
+  host.appendChild(dupB);
 }
 
 /* ---------- メインループ ---------- */
@@ -1257,10 +1364,10 @@ function setMode(m){ document.getElementById('mBuild').classList.toggle('on',m==
   document.getElementById('mPlay').classList.toggle('on',m==='play');
   document.getElementById('buildPanel').classList.toggle('on',m==='build');
   document.getElementById('playPanel').classList.toggle('on',m==='play');
-  if(m==='play') enterPlay(); else enterBuild(); sel=null; renderSliders(); updateWorldUI(); }
+  hideUndo(); clearOw(); if(m==='play') enterPlay(); else enterBuild(); sel=null; renderSliders(); updateWorldUI(); }
 function bind(){
   document.getElementById('startBtn').addEventListener('click',function(){ document.getElementById('start').style.display='none'; audioOn(); bgmStart(); layout(); });
-  document.getElementById('homeBtn').addEventListener('click',function(){ clearBalls(); document.getElementById('start').style.display=''; });
+  document.getElementById('homeBtn').addEventListener('click',function(){ hideUndo(); clearOw(); clearBalls(); document.getElementById('start').style.display=''; });
   document.getElementById('guideBtn').addEventListener('click',function(e){ e.stopPropagation(); openGuide(false); });   // タイトルの「？ あそびかた」=案内を もう一度 見る
   document.getElementById('mBuild').addEventListener('click',function(){ setMode('build'); });
   document.getElementById('mPlay').addEventListener('click',function(){ setMode('play'); });
@@ -1277,17 +1384,17 @@ function bind(){
     askBox(t('ask_sample'), function(ok){ if(ok) loadSample(k); });   // いまのしくみが消えるので確かめる
   }); });
   document.getElementById('clearBtn').addEventListener('click',function(){
-    function doClear(){ gadgets.forEach(clearBodies); gadgets=[]; clearBalls(); worldTall=false; worldBottom=H; camY=0; sel=null; renderSliders(); updateWorldUI(); }
+    function doClear(){ var snap=undoSnapshot(); hideUndo(); gadgets.forEach(clearBodies); gadgets=[]; clearBalls(); worldTall=false; worldBottom=H; camY=0; sel=null; renderSliders(); updateWorldUI(); offerUndo(snap); }
     if(!gadgets.length){ doClear(); return; }   // 何も置いていないときは確かめない
     askBox(t('ask_clear'), function(ok){ if(!ok) return; doClear(); });   // 押し間違いで作りかけのしくみが消えないように(2026-11-11)
   });
   var whs=document.getElementById('worldH');
-  whs.addEventListener('input',function(){ var v=parseInt(whs.value);
+  whs.addEventListener('input',function(){ hideUndo(); var v=parseInt(whs.value);
     worldTall=(v>1); worldBottom=H*v; rebuildWorld(simActive); updateWorldUI(); });
   document.getElementById('scrUp').addEventListener('click',function(){ camY=Math.max(0, camY-H*0.5); });
   document.getElementById('scrDown').addEventListener('click',function(){ camY=Math.min(Math.max(0,worldBottom-H), camY+H*0.5); });
   var saveModeBtn=document.getElementById('saveModeBtn');
-  saveModeBtn.addEventListener('click',function(){ saveMode=!saveMode; saveModeBtn.classList.toggle('primary',saveMode);
+  saveModeBtn.addEventListener('click',function(){ clearOw(); saveMode=!saveMode; saveModeBtn.classList.toggle('primary',saveMode);
     document.getElementById('saveModeLbl').textContent=saveMode?' ('+t('save_mode')+')':''; });
   document.getElementById('codeToggle').addEventListener('click',function(){ var box=document.getElementById('codeBox');
     var show=(box.style.display==='none'); box.style.display=show?'':'none'; if(show) refreshCode(); });
@@ -1297,7 +1404,8 @@ function bind(){
     var byHand=function(){ var ok=false; try{ ok=!!document.execCommand('copy'); }catch(e){} done(ok); };
     try{ if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(function(){ done(true); }, byHand); else byHand(); }catch(e){ byHand(); } });
   document.getElementById('pasteBtn').addEventListener('click',function(){ var a=document.getElementById('codeArea');
-    var d=deserialize(a.value); if(d&&applyLayout(d)) toast(t('loaded')); else toast(t('code_bad')); });
+    var d=deserialize(a.value), snap=undoSnapshot(); if(d&&applyLayout(d)){ toast(t('loaded')); offerUndo(snap); } else toast(t('code_bad')); });
+  document.getElementById('undoBtn').addEventListener('click',doUndo);
   document.getElementById('dropBtn').addEventListener('click',dropBall);
   document.getElementById('resetBtn').addEventListener('click',resetPlay);
   var sp=document.getElementById('speed'); sp.addEventListener('input',function(){ speed=parseFloat(sp.value); document.getElementById('speedVal').textContent=speed.toFixed(1)+'×'; });
@@ -1306,7 +1414,7 @@ function bind(){
   try{ var bv=localStorage.getItem('shikumi_bgm'); if(bv!=null){ bgmVol=parseFloat(bv)||0; bg.value=bgmVol; } }catch(e){}
   document.getElementById('bgmVal').textContent=bgmVol.toFixed(1)+'×';
   bg.addEventListener('input',function(){ var v=parseFloat(bg.value); setBgmVol(v); document.getElementById('bgmVal').textContent=v.toFixed(1)+'×'; });
-  cv.addEventListener('pointerdown',function(e){ e.preventDefault(); var p=toLogical(e.clientX,e.clientY); onDown(p.x,p.y); cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointerdown',function(e){ e.preventDefault(); var p=toLogical(e.clientX,e.clientY); if(tool!=='erase') hideUndo(); onDown(p.x,p.y); cv.setPointerCapture(e.pointerId); });
   cv.addEventListener('pointermove',function(e){ if(dragging||erasing){ var p=toLogical(e.clientX,e.clientY); onMove(p.x,p.y); } });
   cv.addEventListener('pointerup',onUp); cv.addEventListener('pointercancel',onUp);
   window.addEventListener('resize',layout);
@@ -1374,7 +1482,7 @@ function watchBack(){
      タイトルの ことば の となりの「？ あそびかた」(g_title)から開いたときは閉じる(タイトルのまま)
    ・読み終えたら localStorage の shikumi_guide_v1 = '1'
    ・ボタンは今までどおり click で動く(キャンバスの pointerdown は案内の下に届かない) */
-var APP_VER='0.1.10';   // 画面に出す版(あそびかたの最後)。package.json / build.gradle と同じ数字にそろえる
+var APP_VER='0.1.11';   // 画面に出す版(あそびかたの最後)。package.json / build.gradle と同じ数字にそろえる
 var SISTER_URL='https://play.google.com/store/apps/details?id=jp.soyogi.otohakoniwa';   // 姉妹作「音の箱庭」
 var GUIDE_KEY='shikumi_guide_v1', guideOv=null;
 function guideDone(){ try{ return localStorage.getItem(GUIDE_KEY)==='1'; }catch(e){ return false; } }
@@ -1456,6 +1564,7 @@ window.Shikumi={ get gadgets(){return gadgets;}, get balls(){return balls;}, eng
   get spawn(){return spawn;}, get worldBottom(){return worldBottom;}, get camY(){return camY;},
   serialize:serialize, deserialize:deserialize, applyLayout:applyLayout,
   sampleLayout:sampleLayout, loadSample:loadSample, APP_VER:APP_VER,
+  dupSelected:dupSelected, dupPlace:dupPlace, select:function(g){ sel=g; renderSliders(); }, doUndo:doUndo,
   _setH:function(v){ H=v; },   // テスト用: 盤面の高さを変えて、おためしがどの画面でも届くか確かめる
   _setLayout:function(gs,sp,wb){ gadgets.forEach(clearBodies); gadgets=gs; spawn.x=sp.x; spawn.y=sp.y; worldBottom=wb; worldTall=true; simActive=true; rebuildWorld(true); } };
 })();
