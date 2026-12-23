@@ -5,7 +5,7 @@
    ・その他(css/js/json/icon)はcache-first
    ・開発/検証用ファイル(_始まり)はキャッシュしない
    🔴 更新のたびに CACHE 名を必ず上げる(feedback-always-bump-version) */
-const CACHE = 'shikumi-web-v11';
+const CACHE = 'shikumi-web-v12';
 const ASSETS = [
   './',
   './index.html',
@@ -27,7 +27,8 @@ self.addEventListener('install', e => {
 
 self.addEventListener('activate', e => {
   e.waitUntil(
-    caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())
+    // 消すのは自分の古い箱だけ。同じ置き場(GitHub Pages)のほかのアプリや SOYOAI の AI本体の箱を消さない(2026-12-23)
+    caches.keys().then(keys => Promise.all(keys.filter(k => k.indexOf('shikumi-web-v') === 0 && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())
   );
 });
 
